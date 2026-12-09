@@ -10,11 +10,6 @@ let sameHeightCount = 0;
 const ICON_ARROW_DOWN = `<svg class="yt-as-icon" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>`;
 const ICON_STOP = `<svg class="yt-as-icon" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>`;
 
-function isChannelPage() {
-  // 영상 시청/쇼츠 페이지만 제외하고 표시 (채널, 재생목록, 검색 등)
-  return !/^\/(watch|shorts|embed|live)(\/|$)/.test(location.pathname);
-}
-
 function getButton() {
   return document.getElementById(BTN_ID);
 }
@@ -22,24 +17,30 @@ function getButton() {
 function setButtonState(scrolling) {
   const btn = getButton();
   if (!btn) return;
+  if (btn.classList.contains('scrolling') === scrolling && btn.firstChild) return;
   btn.innerHTML = scrolling ? ICON_STOP : ICON_ARROW_DOWN;
   btn.classList.toggle('scrolling', scrolling);
   btn.setAttribute('data-tooltip', scrolling ? 'Stop Scrolling' : 'Scroll to Bottom');
 }
 
-function createFloatingButton() {
-  if (getButton() || !document.body) return;
-  const btn = document.createElement('button');
-  btn.id = BTN_ID;
-  btn.innerHTML = ICON_ARROW_DOWN;
-  btn.setAttribute('data-tooltip', 'Scroll to Bottom');
-  btn.addEventListener('click', toggleScroll);
-  document.body.appendChild(btn);
+// 같은 id의 버튼이 둘 이상 남아 있으면 첫 번째만 남기고 제거
+function dedupeButtons() {
+  const all = document.querySelectorAll('#' + BTN_ID);
+  for (let i = 1; i < all.length; i++) all[i].remove();
 }
 
-function removeFloatingButton() {
-  const btn = getButton();
-  if (btn) btn.remove();
+function createFloatingButton() {
+  dedupeButtons();
+  if (getButton()) {
+    setButtonState(scrollTimer !== null); // 기존 버튼의 아이콘/상태도 현재 상태에 맞춤
+    return;
+  }
+  if (!document.body) return;
+  const btn = document.createElement('button');
+  btn.id = BTN_ID;
+  btn.addEventListener('click', toggleScroll);
+  document.body.appendChild(btn);
+  setButtonState(scrollTimer !== null); // 재생성되더라도 현재 스크롤 상태를 반영
 }
 
 function toggleScroll() {
@@ -58,11 +59,12 @@ function startScrolling() {
   sameHeightCount = 0;
   setButtonState(true);
 
-  // 사용자가 직접 휠/터치로 스크롤하면 자동 스크롤 중단
+  // 사용자가 휠을 위로 올리면 자동 스크롤 중단
   window.addEventListener('wheel', onUserScroll, { passive: true });
-  window.addEventListener('touchmove', stopScrolling, { passive: true });
 
   scrollTimer = setInterval(() => {
+    dedupeButtons();
+    setButtonState(true); // 아이콘이 어긋나도 매 틱마다 ■로 복구
     window.scrollTo(0, document.documentElement.scrollHeight);
 
     const currentHeight = document.documentElement.scrollHeight;
@@ -81,13 +83,12 @@ function stopScrolling() {
     scrollTimer = null;
   }
   window.removeEventListener('wheel', onUserScroll);
-  window.removeEventListener('touchmove', stopScrolling);
   lastScrollHeight = 0;
   sameHeightCount = 0;
   setButtonState(false);
 }
 
-// 현재 페이지에 맞게 버튼 표시/제거
+// 모든 YouTube 페이지에서 버튼 표시
 let lastPath = null;
 
 function init() {
@@ -96,8 +97,7 @@ function init() {
     lastPath = location.pathname;
     stopScrolling();
   }
-  if (isChannelPage()) createFloatingButton();
-  else removeFloatingButton();
+  createFloatingButton();
 }
 
 // YouTube SPA 내비게이션 이벤트 (MutationObserver 대체)
