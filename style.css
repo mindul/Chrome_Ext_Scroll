@@ -1,0 +1,63 @@
+/* Floating Action Button (FAB) */
+#yt-auto-scroll-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #cc0000; /* YouTube Red */
+  color: white;
+  border: none;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 2020; /* YouTube 마스트헤드(2020)와 동일 수준, 팝업/모달보다 아래 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: transform 0.2s, background-color 0.2s;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 24px;
+}
+
+#yt-auto-scroll-btn:hover {
+  transform: scale(1.1);
+  background-color: #eb0000;
+}
+
+#yt-auto-scroll-btn:active {
+  transform: scale(0.95);
+}
+
+/* Icon styles */
+.yt-as-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+/* Tooltip */
+#yt-auto-scroll-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 70px;
+  right: 0;
+  background-color: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+#yt-auto-scroll-btn:hover::after {
+  opacity: 1;
+}
+
+/* Scrolling State */
+#yt-auto-scroll-btn.scrolling {
+  background-color: #666;
+}
