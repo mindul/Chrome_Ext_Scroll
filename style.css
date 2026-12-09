@@ -11,7 +11,7 @@
   border: none;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
   cursor: pointer;
-  z-index: 2020; /* YouTube 마스트헤드(2020)와 동일 수준, 팝업/모달보다 아래 */
+  z-index: 9999;
   display: flex;
   justify-content: center;
   align-items: center;

@@ -11,7 +11,8 @@ const ICON_ARROW_DOWN = `<svg class="yt-as-icon" viewBox="0 0 24 24"><path d="M7
 const ICON_STOP = `<svg class="yt-as-icon" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>`;
 
 function isChannelPage() {
-  return /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)(\/|$)/.test(location.pathname);
+  // 영상 시청/쇼츠 페이지만 제외하고 표시 (채널, 재생목록, 검색 등)
+  return !/^\/(watch|shorts|embed|live)(\/|$)/.test(location.pathname);
 }
 
 function getButton() {
@@ -46,6 +47,11 @@ function toggleScroll() {
   else startScrolling();
 }
 
+// 위로 올리는 휠 동작만 사용자 개입으로 간주 (아래로 향하는 휠은 자동 스크롤 방향과 같음)
+function onUserScroll(e) {
+  if (e.deltaY < 0) stopScrolling();
+}
+
 function startScrolling() {
   if (scrollTimer !== null) return;
   lastScrollHeight = 0;
@@ -53,7 +59,7 @@ function startScrolling() {
   setButtonState(true);
 
   // 사용자가 직접 휠/터치로 스크롤하면 자동 스크롤 중단
-  window.addEventListener('wheel', stopScrolling, { passive: true });
+  window.addEventListener('wheel', onUserScroll, { passive: true });
   window.addEventListener('touchmove', stopScrolling, { passive: true });
 
   scrollTimer = setInterval(() => {
@@ -74,7 +80,7 @@ function stopScrolling() {
     clearInterval(scrollTimer);
     scrollTimer = null;
   }
-  window.removeEventListener('wheel', stopScrolling);
+  window.removeEventListener('wheel', onUserScroll);
   window.removeEventListener('touchmove', stopScrolling);
   lastScrollHeight = 0;
   sameHeightCount = 0;
@@ -82,8 +88,14 @@ function stopScrolling() {
 }
 
 // 현재 페이지에 맞게 버튼 표시/제거
+let lastPath = null;
+
 function init() {
-  stopScrolling();
+  // 같은 페이지에서 이벤트가 다시 발생해도 진행 중인 스크롤/버튼 상태를 건드리지 않음
+  if (location.pathname !== lastPath) {
+    lastPath = location.pathname;
+    stopScrolling();
+  }
   if (isChannelPage()) createFloatingButton();
   else removeFloatingButton();
 }
